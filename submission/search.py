@@ -94,13 +94,46 @@ def _alphabeta_search(game, state, evaluate, depth, max_player, alpha, beta, ord
 def order_moves(game, state, evaluate, max_player=0):
     """Return a list or tuple of legal actions by successor score, with stable ties."""
     # Score terminal successors by utility. At a MIN node, lower scores go first.
-    raise NotImplementedError("Implement evaluator-based move ordering.")
+    is_max_turn = game.get_turn(state) == max_player
+    scored = []
+    for action in game.get_actions(state):
+        child = game.get_successor(state, action)
+        ended, scores = game.is_terminal(child)
+        if ended:
+            score = scores[max_player]
+        else:
+            score = evaluate(game, child, max_player)
+        scored.append((score, action))
+    scored.sort(key=lambda pair: pair[0], reverse=is_max_turn)
+    return [action for _, action in scored]
 
 
 def expectimax(game, state, evaluate, depth, max_player=0):
     """Return (value, action) for a MAX decision and uniformly random opposition."""
     # Unit tests call this function on tree fixtures. A chance root has no action.
-    raise NotImplementedError("Implement standalone expectimax.")
+    ended, scores = game.is_terminal(state)
+    if ended:
+        return scores[max_player], None
+    if depth == 0:
+        return evaluate(game, state, max_player), None
+
+    actions = game.get_actions(state)
+    if game.get_turn(state) == max_player:
+        best_value = float("-inf")
+        best_action = None
+        for action in actions:
+            child = game.get_successor(state, action)
+            child_value, _ = expectimax(game, child, evaluate, depth - 1, max_player)
+            if child_value > best_value:
+                best_value, best_action = child_value, action
+        return best_value, best_action
+
+    total = 0
+    for action in actions:
+        child = game.get_successor(state, action)
+        child_value, _ = expectimax(game, child, evaluate, depth - 1, max_player)
+        total += child_value
+    return total / len(actions), None
 
 
 def solve_chomp_endgame(game, state, max_player=0):

@@ -31,6 +31,7 @@ def evaluate_connect_four(game, state, max_player):
         if mine and theirs:
             continue
 
+        # reaching here means the 4 cells are only filled by one player 
         #+1 if it's MAX's line, −1 if the opponent's
         sign = 1 if mine else -1
         discs = mine or theirs
@@ -50,8 +51,33 @@ def evaluate_connect_four(game, state, max_player):
     return max(-999, min(999, score))
 
 
+def _has_winning_bite(game, state):
+    mover = game.get_turn(state)
+    for action in game.get_actions(state):
+        ended, scores = game.is_terminal(game.get_successor(state, action))
+        if ended and scores[mover] > scores[1 - mover]:
+            return True
+    return False
+
+
 def evaluate_chomp(game, state, max_player):
     """Use the bar shape and side to move to score Chomp."""
-    # state.board holds one remaining length per row (three or four rows).
-    # Each action is a (row, column) pair. game.get_turn(state) identifies who moves next.
-    raise NotImplementedError("Implement the Chomp evaluator.")
+    mover = game.get_turn(state)
+    sign = 1 if mover == max_player else -1
+
+    if _has_winning_bite(game, state):
+        return sign * 900
+
+    safe = 0
+    for action in game.get_actions(state):
+        child = game.get_successor(state, action)
+        ended, _ = game.is_terminal(child)
+        if ended:
+            continue
+        if not _has_winning_bite(game, child):
+            safe += 1
+
+    if safe == 0:
+        return sign * -800
+    return sign * min(500, 10 * safe)
+
