@@ -138,4 +138,29 @@ def expectimax(game, state, evaluate, depth, max_player=0):
 
 def solve_chomp_endgame(game, state, max_player=0):
     """Optional bonus. Return the exact Chomp utility and an optimal move."""
-    raise NotImplementedError("The optional Chomp endgame solver was not implemented.")
+    memo = {}
+
+    def solve(current):
+        ended, scores = game.is_terminal(current)
+        if ended:
+            return scores[max_player], None
+
+        key = (tuple(current.board), game.get_turn(current))
+        if key in memo:
+            return memo[key]
+
+        is_max_turn = game.get_turn(current) == max_player
+        best_value = float("-inf") if is_max_turn else float("inf")
+        best_action = None
+
+        for action in game.get_actions(current):
+            child_value, _ = solve(game.get_successor(current, action))
+            if is_max_turn and child_value > best_value:
+                best_value, best_action = child_value, action
+            elif not is_max_turn and child_value < best_value:
+                best_value, best_action = child_value, action
+
+        memo[key] = (best_value, best_action)
+        return memo[key]
+
+    return solve(state)
